@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>City Maze — a wayfinding game on real streets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="stage">
+    <canvas id="map" aria-label="City street map"></canvas>
+    <div id="frame" aria-hidden="true"></div>
+
+    <!-- cartouche control panel -->
+    <section id="panel">
+      <button id="panel-toggle" type="button" aria-label="Collapse panel">▾</button>
+      <header>
+        <h1>City&nbsp;Maze</h1>
+        <p class="tagline">A wayfinding game on real streets</p>
+      </header>
+
+      <label class="field">
+        <span>Destination city</span>
+        <select id="city-select"></select>
+      </label>
+      <p id="city-blurb" class="blurb"></p>
+
+      <div class="field">
+        <span>Difficulty</span>
+        <div id="level-buttons" class="segmented"></div>
+        <p id="level-desc" class="blurb"></p>
+      </div>
+
+      <div class="actions">
+        <button id="new-route" type="button" class="primary">⟳ New route</button>
+        <button id="undo" type="button">↩ Undo</button>
+        <button id="give-up" type="button">Reveal route</button>
+      </div>
+
+      <p class="hint">
+        Click the next intersection to drive there · arrow keys steer ·
+        <kbd>Z</kbd> undo · drag to pan · scroll to zoom
+      </p>
+    </section>
+
+    <!-- live stats -->
+    <aside id="hud">
+      <div class="stat"><dt>You</dt><dd id="stat-you">0 m</dd></div>
+      <div class="stat"><dt>Best</dt><dd id="stat-par">—</dd></div>
+      <div class="stat"><dt>Turns</dt><dd id="stat-moves">0</dd></div>
+      <button id="recenter" type="button" title="Follow the cab (C)">◎</button>
+    </aside>
+
+    <!-- map furniture -->
+    <aside id="furniture">
+      <svg id="compass" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <circle cx="32" cy="32" r="21" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.5" />
+        <path d="M32 9 L36.5 32 L32 28 L27.5 32 Z" fill="#c93f24" />
+        <path d="M32 55 L36.5 32 L32 36 L27.5 32 Z" fill="currentColor" opacity="0.75" />
+        <text x="32" y="7" text-anchor="middle" font-size="9" font-family="Fraunces, serif" font-style="italic" fill="currentColor">N</text>
+      </svg>
+      <div id="zoom">
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      </div>
+      <div id="scale">
+        <div id="scalebar"></div>
+        <span id="scalebar-label"></span>
+      </div>
+    </aside>
+
+    <footer id="credits">
+      Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors
+    </footer>
+
+    <div id="toast" role="status"></div>
+
+    <!-- loading / error overlay -->
+    <div id="overlay" class="show">
+      <div class="cartouche">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="overlay-text">Surveying the streets…</p>
+        <div id="overlay-error">
+          <p>The Overpass map service did not answer. It is free and sometimes busy.</p>
+          <button id="retry" type="button" class="primary">Try again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- end-of-round modal -->
+    <div id="modal">
+      <div class="cartouche wide">
+        <h2 id="modal-title">You have arrived!</h2>
+        <div id="modal-stars" aria-label="rating"></div>
+        <div id="modal-stats"></div>
+        <ul id="modal-itinerary"></ul>
+        <div class="actions">
+          <button id="modal-new" type="button" class="primary">⟳ New route</button>
+          <button id="modal-reveal" type="button">Show best route</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
