@@ -16,8 +16,16 @@ python3 -m http.server 8765
 # open http://localhost:8765
 ```
 
-The first load of a city fetches live OpenStreetMap data (needs internet, may take
-10–30 s); after that the city is cached in `localStorage` for a week.
+Cities load from **pre-baked static bundles** in `data/<id>.json` — instant (~40 ms)
+and served straight from the CDN, no API call. The data flow falls back gracefully:
+
+1. `localStorage` cache (instant, repeat visits)
+2. static bundle `data/<id>.json` (instant, the published default)
+3. live Overpass API query (slow, only if a bundle is missing — e.g. a brand-new
+   city you haven't baked yet)
+
+> Earlier versions queried Overpass live on every visit, which took 10–30 s and could
+> stall when the public API was busy. Baking removed that from the player's path.
 
 ### Levels
 
@@ -59,10 +67,14 @@ input" extensibility.
 
 ```
 index.html          shell + cartouche UI
+vercel.json         long-cache headers for /data/*.json on the CDN
 css/style.css       printed-map theme (paper grain, frame, cartouches)
+data/<id>.json      pre-baked street bundles, one per city (committed; served as-is)
+tools/bake.mjs      Node script that (re)generates data/*.json from Overpass
 js/
   cities.js         ← city presets. ADD A NEW MAP HERE (one object: id, name, bbox)
-  overpass.js       Overpass fetch (3 endpoint fallbacks), slimming, localStorage cache
+  overpass.js       loader: static bundle → live Overpass fallback; localStorage cache.
+                    Also exports buildQuery/slim/fetchOverpass reused by bake.mjs
   graph.js          OSM → graph (intersection splitting, largest component,
                     one-way legality, Dijkstra, A/B picking, closure placement)
   render.js         Canvas renderer: streets w/ casings, water/parks, graticule,
@@ -72,11 +84,11 @@ js/
   main.js           bootstrap, UI wiring, pointer/keyboard input, render loop
 ```
 
-Data flow: `cities.js → overpass.js → graph.js → (render.js + game.js) ← main.js`.
+Data flow: `cities.js → overpass.js (static bundle | Overpass) → graph.js → (render.js + game.js) ← main.js`.
 
 ### Adding a new city
 
-Add one entry to `js/cities.js`:
+1. Add one entry to `js/cities.js`:
 
 ```js
 {
@@ -89,9 +101,18 @@ Add one entry to `js/cities.js`:
 }
 ```
 
+2. Bake its static bundle so the published site loads it instantly:
+
+```bash
+node tools/bake.mjs vienna     # or: node tools/bake.mjs  (bakes every city)
+```
+
+   This writes `data/vienna.json`. Commit it. (Without this step the city still
+   works — it just falls back to a slow live Overpass query on first visit.)
+
 Keep the bbox around 0.012–0.02° per side (~1.5 km): big enough to be a maze,
-small enough for a fast Overpass download. Everything else — graph, one-ways,
-labels, closures — is derived automatically.
+small enough for a fast download. Everything else — graph, one-ways, labels,
+closures — is derived automatically.
 
 ### Notable internals
 

@@ -1,0 +1,10 @@
+{
+  "name": "city-maze",
+  "version": "1.0.0",
+  "description": "A wayfinding game on real city streets",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "bake": "node tools/bake.mjs"
+  }
+}

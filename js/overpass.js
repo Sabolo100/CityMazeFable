@@ -1,5 +1,7 @@
-// Loads raw OpenStreetMap data for a city bbox via the Overpass API,
-// slims it down to what the game needs, and caches it in localStorage.
+// Loads the street network for a city. Fast path: a pre-baked static JSON
+// bundle (data/<id>.json) served from the CDN — instant. Fallbacks: a live
+// Overpass API query, then a localStorage cache of either source.
+// Run `node tools/bake.mjs` to (re)generate the static bundles.
 
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -13,7 +15,7 @@ const CACHE_TTL = 7 * 24 * 3600 * 1000;
 const STREET_RE =
   /^(primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)(_link)?$/;
 
-function buildQuery([s, w, n, e]) {
+export function buildQuery([s, w, n, e]) {
   const bbox = `${s},${w},${n},${e}`;
   return `[out:json][timeout:60];
 (
@@ -44,7 +46,7 @@ function onewayOf(tags) {
 }
 
 // Reduce a raw Overpass response to the minimal structure the game uses.
-function slim(osm) {
+export function slim(osm) {
   const coords = new Map();
   for (const el of osm.elements) {
     if (el.type === 'node') coords.set(el.id, [el.lat, el.lon]);
@@ -81,7 +83,7 @@ function slim(osm) {
   return { streets, coords: usedCoords, polys };
 }
 
-async function fetchOverpass(query) {
+export async function fetchOverpass(query) {
   let lastErr = null;
   for (const url of ENDPOINTS) {
     const ctrl = new AbortController();
@@ -90,7 +92,12 @@ async function fetchOverpass(query) {
       const res = await fetch(url, {
         method: 'POST',
         body: 'data=' + encodeURIComponent(query),
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          // Overpass rejects User-Agent-less requests (429). Browsers ignore
+          // this header (it's forbidden), but Node honours it during baking.
+          'User-Agent': 'CityMaze/1.0 (+https://github.com/Sabolo100/CityMazeFable)',
+        },
         signal: ctrl.signal,
       });
       clearTimeout(timer);
@@ -121,13 +128,32 @@ async function doLoad(city) {
       return cached.data;
     }
   } catch {
-    /* cache miss or corrupt entry — fall through to network */
+    /* cache miss or corrupt entry — fall through */
+  }
+
+  // Fast path: pre-baked static bundle served from the same origin / CDN.
+  try {
+    const url = new URL(`../data/${city.id}.json`, import.meta.url);
+    const res = await fetch(url);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.streets && data.streets.length) {
+        cacheLocal(key, data);
+        return data;
+      }
+    }
+  } catch {
+    /* no bundle (or offline) — fall through to live Overpass */
   }
 
   const osm = await fetchOverpass(buildQuery(city.bbox));
   const data = slim(osm);
   if (!data.streets.length) throw new Error('No streets returned for this area');
+  cacheLocal(key, data);
+  return data;
+}
 
+function cacheLocal(key, data) {
   const entry = JSON.stringify({ ts: Date.now(), data });
   try {
     localStorage.setItem(key, entry);
@@ -142,5 +168,4 @@ async function doLoad(city) {
       /* still too big — play without cache */
     }
   }
-  return data;
 }
