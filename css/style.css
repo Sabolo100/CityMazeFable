@@ -620,6 +620,267 @@ kbd {
   margin-top: 16px;
 }
 
+/* ---------- tutorial overlay ---------- */
+
+#tutorial {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(60, 50, 32, 0.48);
+  backdrop-filter: blur(3px) sepia(0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+#tutorial.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#tutorial-card {
+  width: min(92vw, 420px);
+  padding: 0;
+  background: var(--paper-bright);
+  border: 1.5px solid var(--line);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px var(--paper-bright),
+    inset 0 0 0 6.5px rgba(138, 122, 92, 0.55);
+  overflow: hidden;
+  /* decorative corner notches */
+  clip-path: polygon(
+    0 10px, 10px 0,
+    calc(100% - 10px) 0, 100% 10px,
+    100% calc(100% - 10px), calc(100% - 10px) 100%,
+    10px 100%, 0 calc(100% - 10px)
+  );
+}
+
+/* steps slide container */
+.t-step {
+  display: none;
+  padding: 28px 28px 8px;
+  animation: t-slide-in 0.3s ease both;
+}
+
+.t-step.active {
+  display: block;
+}
+
+.t-step.exit {
+  animation: t-slide-out 0.2s ease both;
+}
+
+@keyframes t-slide-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes t-slide-out {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-24px); }
+}
+
+.t-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 14px;
+  color: var(--ink-soft);
+}
+
+.t-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.t-step h2 {
+  margin: 0 0 10px;
+  font-family: Fraunces, Georgia, serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 1.55rem;
+  text-align: center;
+  color: var(--ink);
+}
+
+.t-step p {
+  margin: 0 0 9px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink);
+  text-align: center;
+}
+
+.t-step p.t-sub {
+  font-family: Fraunces, Georgia, serif;
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.pin-a { color: var(--teal); }
+.pin-b { color: var(--vermillion); }
+
+/* difficulty badges */
+.t-levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.t-levels li {
+  font-size: 0.86rem;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: Archivo, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge.stroller { background: var(--ink); color: var(--paper-bright); }
+.badge.driver   { background: var(--gold); color: var(--ink); }
+.badge.cabbie   { background: var(--vermillion); color: #fff8ec; }
+
+/* tips list */
+.t-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t-tips li {
+  font-size: 0.86rem;
+  line-height: 1.4;
+  padding-left: 14px;
+  position: relative;
+}
+
+.t-tips li::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: var(--vermillion);
+  font-weight: 700;
+}
+
+/* footer */
+.t-footer {
+  padding: 16px 28px 20px;
+  border-top: 1px solid rgba(138, 122, 92, 0.35);
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.t-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.t-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(138, 122, 92, 0.35);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.t-dot.active {
+  background: var(--vermillion);
+  transform: scale(1.2);
+}
+
+.t-nav {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.t-btn {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: Archivo, sans-serif;
+  border: 1.5px solid var(--line);
+  background: var(--paper-bright);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.t-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(51, 48, 42, 0.18);
+}
+
+.t-btn.primary {
+  background: var(--vermillion);
+  border-color: var(--vermillion-dark);
+  color: #fff8ec;
+}
+
+.t-btn.primary:hover {
+  background: var(--vermillion-dark);
+}
+
+#tut-skip {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: Archivo, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.7;
+}
+
+#tut-skip:hover { opacity: 1; }
+
+/* "? How to play" inline link in the hint paragraph */
+#tut-reopen {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: inherit;
+  color: var(--vermillion);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#tut-reopen:hover { color: var(--vermillion-dark); }
+
+/* step 1: prev button hidden */
+#tutorial-card[data-step="1"] #tut-prev { visibility: hidden; }
+
 /* ---------- small screens ---------- */
 
 @media (max-width: 720px) {

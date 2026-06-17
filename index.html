@@ -46,6 +46,7 @@
       <p class="hint">
         Click the next intersection to drive there · arrow keys steer ·
         <kbd>Z</kbd> undo · drag to pan · scroll to zoom
+        · <button id="tut-reopen" type="button">? How to play</button>
       </p>
     </section>
 
@@ -91,6 +92,153 @@
           <p>The Overpass map service did not answer. It is free and sometimes busy.</p>
           <button id="retry" type="button" class="primary">Try again</button>
         </div>
+      </div>
+    </div>
+
+    <!-- tutorial overlay — shown on first visit -->
+    <div id="tutorial" aria-modal="true" aria-label="How to play">
+      <div id="tutorial-card">
+
+        <!-- step 1 -->
+        <div class="t-step" data-step="1">
+          <div class="t-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="40" cy="40" r="36" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
+              <path d="M14 40 Q28 20 40 40 Q52 60 66 40" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <circle cx="18" cy="40" r="6" fill="var(--teal)"/>
+              <text x="18" y="44" text-anchor="middle" font-size="8" font-weight="700" fill="white" font-family="Archivo,sans-serif">A</text>
+              <circle cx="62" cy="40" r="6" fill="var(--vermillion)"/>
+              <text x="62" y="44" text-anchor="middle" font-size="8" font-weight="700" fill="white" font-family="Archivo,sans-serif">B</text>
+            </svg>
+          </div>
+          <h2>Welcome to City Maze</h2>
+          <p>Find your way through real city streets. The map shows you two pins — your task is to navigate from <strong>A</strong> to&nbsp;<strong>B</strong> along actual roads, intersection by intersection.</p>
+          <p class="t-sub">The hidden reward: after a few rounds you'll genuinely know the neighbourhood — just like a London cabbie learning The Knowledge.</p>
+        </div>
+
+        <!-- step 2 -->
+        <div class="t-step" data-step="2">
+          <div class="t-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="28" width="60" height="26" rx="3" stroke="currentColor" stroke-width="1.5" fill="none" opacity="0.3"/>
+              <rect x="14" y="32" width="24" height="18" rx="2" fill="var(--gold)" opacity="0.6"/>
+              <rect x="42" y="32" width="24" height="18" rx="2" fill="var(--paper)" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+              <text x="26" y="44" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink)" font-family="Fraunces,serif" font-style="italic">Paris</text>
+              <text x="54" y="44" text-anchor="middle" font-size="9" fill="var(--ink-soft)" font-family="Archivo,sans-serif">Rome</text>
+              <path d="M24 56 L24 64 M56 56 L56 64" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+              <text x="24" y="72" text-anchor="middle" font-size="7" fill="var(--ink-soft)" font-family="Archivo,sans-serif">Marais</text>
+              <text x="56" y="72" text-anchor="middle" font-size="7" fill="var(--ink-soft)" font-family="Archivo,sans-serif">Centro</text>
+            </svg>
+          </div>
+          <h2>Choose your city</h2>
+          <p>Pick from <strong>Manhattan, Paris, London, Rome, Barcelona</strong> or <strong>Budapest</strong> using the dropdown in the top-left panel.</p>
+          <p class="t-sub">Each city has its own character — Manhattan's relentless grid, Rome's two-thousand-year tangle, or London's labyrinth that trained every black-cab driver.</p>
+        </div>
+
+        <!-- step 3 -->
+        <div class="t-step" data-step="3">
+          <div class="t-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="30" width="64" height="22" rx="2" stroke="currentColor" stroke-width="1.2" fill="none" opacity="0.25"/>
+              <rect x="10" y="31" width="20" height="20" rx="1" fill="var(--ink)" opacity="0.85"/>
+              <rect x="32" y="31" width="20" height="20" rx="1" fill="var(--paper)" stroke="var(--line)" stroke-width="1"/>
+              <rect x="54" y="31" width="18" height="20" rx="1" fill="var(--paper)" stroke="var(--line)" stroke-width="1"/>
+              <text x="20" y="44" text-anchor="middle" font-size="8" font-weight="700" fill="var(--paper-bright)" font-family="Archivo,sans-serif">Stroller</text>
+              <text x="42" y="44" text-anchor="middle" font-size="8" fill="var(--ink-soft)" font-family="Archivo,sans-serif">Driver</text>
+              <text x="63" y="44" text-anchor="middle" font-size="8" fill="var(--ink-soft)" font-family="Archivo,sans-serif">Cabbie</text>
+              <path d="M20 54 L20 62" stroke="var(--teal)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M42 54 L42 62" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+              <path d="M63 54 L63 62" stroke="var(--vermillion)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+              <text x="20" y="70" text-anchor="middle" font-size="6.5" fill="var(--teal)" font-family="Archivo,sans-serif">All 2-way</text>
+              <text x="42" y="70" text-anchor="middle" font-size="6.5" fill="var(--gold)" font-family="Archivo,sans-serif">One-ways</text>
+              <text x="63" y="70" text-anchor="middle" font-size="6.5" fill="var(--vermillion)" font-family="Archivo,sans-serif">Closures</text>
+            </svg>
+          </div>
+          <h2>Set your difficulty</h2>
+          <p>Three levels, three realities:</p>
+          <ul class="t-levels">
+            <li><span class="badge stroller">Stroller</span> Every street runs both ways. Just find the route.</li>
+            <li><span class="badge driver">Driver</span> Real one-way streets apply. Watch the arrows.</li>
+            <li><span class="badge cabbie">Cabbie</span> One-ways <em>plus</em>&nbsp;random road closures — detour or fail.</li>
+          </ul>
+        </div>
+
+        <!-- step 4 -->
+        <div class="t-step" data-step="4">
+          <div class="t-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- street grid -->
+              <line x1="15" y1="20" x2="15" y2="65" stroke="currentColor" stroke-width="5" opacity="0.12"/>
+              <line x1="40" y1="20" x2="40" y2="65" stroke="currentColor" stroke-width="5" opacity="0.12"/>
+              <line x1="65" y1="20" x2="65" y2="65" stroke="currentColor" stroke-width="5" opacity="0.12"/>
+              <line x1="10" y1="30" x2="70" y2="30" stroke="currentColor" stroke-width="5" opacity="0.12"/>
+              <line x1="10" y1="52" x2="70" y2="52" stroke="currentColor" stroke-width="5" opacity="0.12"/>
+              <!-- route so far -->
+              <path d="M40 52 L40 30 L65 30" stroke="var(--vermillion)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+              <!-- A pin -->
+              <circle cx="40" cy="52" r="7" fill="var(--teal)"/>
+              <text x="40" y="55.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="white" font-family="Archivo,sans-serif">A</text>
+              <!-- B pin -->
+              <circle cx="65" cy="30" r="7" fill="var(--vermillion)"/>
+              <text x="65" y="33.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="white" font-family="Archivo,sans-serif">B</text>
+              <!-- player dot -->
+              <circle cx="40" cy="30" r="5" fill="var(--vermillion)" stroke="white" stroke-width="1.5"/>
+              <!-- pulsing rings -->
+              <circle cx="65" cy="30" r="13" stroke="var(--vermillion)" stroke-width="1.5" opacity="0.3"/>
+            </svg>
+          </div>
+          <h2>Navigate the streets</h2>
+          <p>The map shows a <strong class="pin-a">green A pin</strong> (you start here) and a <strong class="pin-b">red B pin</strong> (your destination).</p>
+          <p>Tap or click the next intersection you want to drive through. The route draws itself as you go. <strong>Arrow keys</strong> also steer — use them for precision.</p>
+        </div>
+
+        <!-- step 5 -->
+        <div class="t-step" data-step="5">
+          <div class="t-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- street -->
+              <rect x="10" y="34" width="60" height="12" fill="var(--paper)" stroke="var(--line)" stroke-width="1" rx="1" opacity="0.6"/>
+              <!-- one-way chevrons -->
+              <path d="M24 42 L28 40 L24 38" stroke="var(--ink-soft)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+              <path d="M38 42 L42 40 L38 38" stroke="var(--ink-soft)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+              <path d="M52 42 L56 40 L52 38" stroke="var(--ink-soft)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+              <!-- blocked street -->
+              <rect x="28" y="56" width="24" height="10" rx="2" fill="var(--gold)" stroke="var(--ink)" stroke-width="1"/>
+              <path d="M30 64 L32 58 M34 64 L36 58 M38 64 L40 58 M42 64 L44 58 M46 64 L48 58" stroke="var(--ink)" stroke-width="2.5" opacity="0.5"/>
+              <!-- player at fork -->
+              <circle cx="20" cy="40" r="5.5" fill="var(--vermillion)" stroke="white" stroke-width="1.5"/>
+              <!-- halo circles for selectable nodes -->
+              <circle cx="40" cy="40" r="6" stroke="var(--vermillion)" stroke-width="1.5" fill="none" opacity="0.7"/>
+              <circle cx="60" cy="40" r="6" stroke="var(--vermillion)" stroke-width="1.5" fill="none" opacity="0.7"/>
+            </svg>
+          </div>
+          <h2>Tips &amp; tricks</h2>
+          <ul class="t-tips">
+            <li><strong>Pulsing circles</strong> show the intersections you can legally reach next.</li>
+            <li><strong>Chevrons</strong> (›) on streets mark one-way direction — you can't drive the wrong way.</li>
+            <li><strong>Hazard stripes</strong> mean the road is closed. Find a detour.</li>
+            <li>Made a wrong turn? Tap the <strong>previous intersection</strong> to undo, or press <kbd>Z</kbd>.</li>
+            <li>After you arrive, the app shows your <strong>itinerary by street name</strong> — read it back like a cabbie.</li>
+          </ul>
+        </div>
+
+        <!-- navigation -->
+        <footer class="t-footer">
+          <div class="t-dots" aria-hidden="true">
+            <span class="t-dot active"></span>
+            <span class="t-dot"></span>
+            <span class="t-dot"></span>
+            <span class="t-dot"></span>
+            <span class="t-dot"></span>
+          </div>
+          <div class="t-nav">
+            <button id="tut-prev" type="button" class="t-btn" aria-label="Previous step">← Back</button>
+            <button id="tut-next" type="button" class="t-btn primary" aria-label="Next step">Next →</button>
+            <button id="tut-start" type="button" class="t-btn primary" style="display:none">Start playing →</button>
+          </div>
+          <button id="tut-skip" type="button">Skip tutorial</button>
+        </footer>
+
       </div>
     </div>
 

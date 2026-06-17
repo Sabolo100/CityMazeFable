@@ -347,6 +347,76 @@ function initPointer() {
   }
 }
 
+// ---- tutorial -------------------------------------------------------------
+
+function initTutorial() {
+  const SEEN_KEY = 'citymaze:tutorial:seen';
+  const tut = $('#tutorial');
+  const card = $('#tutorial-card');
+  const steps = [...tut.querySelectorAll('.t-step')];
+  const dots  = [...tut.querySelectorAll('.t-dot')];
+  const prevBtn  = $('#tut-prev');
+  const nextBtn  = $('#tut-next');
+  const startBtn = $('#tut-start');
+  const skipBtn  = $('#tut-skip');
+
+  let current = 0;
+
+  function goTo(next) {
+    if (next < 0 || next >= steps.length) return;
+    steps[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = next;
+    steps[current].classList.add('active');
+    dots[current].classList.add('active');
+    card.dataset.step = String(current + 1);
+
+    // last step: swap Next → Start
+    if (current === steps.length - 1) {
+      nextBtn.style.display  = 'none';
+      startBtn.style.display = '';
+    } else {
+      nextBtn.style.display  = '';
+      startBtn.style.display = 'none';
+    }
+    // first step: hide Back
+    prevBtn.style.visibility = current === 0 ? 'hidden' : '';
+  }
+
+  function close() {
+    tut.classList.remove('show');
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch {}
+  }
+
+  prevBtn.addEventListener('click',  () => goTo(current - 1));
+  nextBtn.addEventListener('click',  () => goTo(current + 1));
+  startBtn.addEventListener('click', close);
+  skipBtn.addEventListener('click',  close);
+
+  // keyboard nav inside tutorial
+  tut.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'Enter') goTo(current + 1);
+    if (e.key === 'ArrowLeft')  goTo(current - 1);
+    if (e.key === 'Escape')     close();
+  });
+
+  // click outside the card closes
+  tut.addEventListener('click', (e) => {
+    if (e.target === tut) close();
+  });
+
+  // show on first visit
+  const seen = (() => { try { return !!localStorage.getItem(SEEN_KEY); } catch { return false; } })();
+  if (!seen) {
+    goTo(0);
+    // slight delay so the map renders first (looks better)
+    setTimeout(() => tut.classList.add('show'), 700);
+  }
+
+  // expose a way to re-open it from the UI (used by a "?" button below)
+  return () => { goTo(0); tut.classList.add('show'); };
+}
+
 // ---- boot -----------------------------------------------------------------
 
 function frame() {
@@ -366,6 +436,9 @@ window.addEventListener('resize', () => {
 
 initUI();
 initPointer();
+const openTutorial = initTutorial();
+$('#tut-reopen').addEventListener('click', openTutorial);
 loadCity();
 window.__citymaze = state; // console access for curious players & debugging
+window.__openTutorial = openTutorial;
 requestAnimationFrame(frame);
