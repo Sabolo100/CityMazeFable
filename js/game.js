@@ -13,7 +13,9 @@ export class Game {
     this.challenge = challenge;
     this.cb = callbacks;
     this.state = 'playing'; // playing | arrived | surrendered
-    this.route = []; // [{edgeId, from}]
+    this.route = []; // [{edgeId, from, tap}]
+    this.pending = []; // queued {edge, tap} segments waiting to animate
+    this.tapId = 0; // groups segments produced by one player action (for undo)
     this.dist = 0;
     this.playerNode = challenge.start;
     this.anim = null;
@@ -33,21 +35,25 @@ export class Game {
   }
 
   playerPos(timeSec) {
-    const t = this.animT(timeSec);
-    if (this.anim && t < 1) {
+    // advance through any finished segments (a glide chains several)
+    while (this.anim && this.rawT(timeSec) >= 1) this.finishAnim();
+    if (this.anim) {
+      const t = this.animT(timeSec);
       const e = this.graph.edges[this.anim.edgeId];
       const d = this.anim.from === e.a ? t * e.len : (1 - t) * e.len;
       return pointAlong(e.pts, d).pt;
     }
-    if (this.anim) this.finishAnim();
     const n = this.graph.nodes.get(this.playerNode);
     return [n.x, n.y];
   }
 
-  animT(timeSec) {
+  rawT(timeSec) {
     if (!this.anim) return 1;
-    let t = (timeSec * 1000 - this.anim.t0) / MOVE_MS;
-    t = Math.min(1, Math.max(0, t));
+    return (timeSec * 1000 - this.anim.t0) / (this.anim.dur || MOVE_MS);
+  }
+
+  animT(timeSec) {
+    const t = Math.min(1, Math.max(0, this.rawT(timeSec)));
     return 1 - (1 - t) * (1 - t); // ease-out
   }
 
@@ -77,28 +83,67 @@ export class Game {
 
   finishAnim() {
     this.anim = null;
+    if (this.pending.length) {
+      this.startNext();
+      return;
+    }
     if (this.playerNode === this.challenge.goal && this.state === 'playing') {
       this.state = 'arrived';
       this.cb.onArrive?.(this.summary());
     }
   }
 
-  move(edge) {
-    const from = this.playerNode;
-    this.route.push({ edgeId: edge.i, from });
-    this.playerNode = edge.a === from ? edge.b : edge.a;
-    this.dist += edge.len;
-    this.anim = { edgeId: edge.i, from, t0: performance.now() };
+  // Queue one or more edges as a single undoable action and start animating.
+  enqueue(edges) {
+    if (!edges.length) return;
+    this.tapId++;
+    for (const edge of edges) this.pending.push({ edge, tap: this.tapId });
+    if (!this.anim) this.startNext();
     this.hover = null;
     this.cb.onMove?.();
   }
 
+  startNext() {
+    const item = this.pending.shift();
+    if (!item) return;
+    const edge = item.edge;
+    const from = this.playerNode;
+    this.route.push({ edgeId: edge.i, from, tap: item.tap });
+    this.playerNode = edge.a === from ? edge.b : edge.a;
+    this.dist += edge.len;
+    const dur = Math.min(Math.max(edge.len * 4, 150), 430);
+    this.anim = { edgeId: edge.i, from, t0: performance.now(), dur };
+    this.cb.onMove?.(); // keep the HUD live as a glide advances segment by segment
+  }
+
+  // Actual direction changes along the route (a straight glide counts as 0).
+  turnCount() {
+    let turns = 0;
+    for (let i = 1; i < this.route.length; i++) {
+      const prev = this.graph.edges[this.route[i - 1].edgeId];
+      const cur = this.graph.edges[this.route[i].edgeId];
+      const inB = arriveBearing(prev, this.route[i - 1].from);
+      const outB = leaveBearing(cur, this.route[i].from);
+      if (angleAbs(inB, outB) > 0.6) turns++;
+    }
+    return turns;
+  }
+
+  move(edge) {
+    this.enqueue([edge]);
+  }
+
+  // Undo the whole last action (a single step or an entire glide).
   undo() {
     if (this.state !== 'playing' || !this.route.length) return false;
-    const last = this.route.pop();
-    this.dist -= this.graph.edges[last.edgeId].len;
-    this.playerNode = last.from;
+    this.pending = [];
     this.anim = null;
+    const tap = this.route[this.route.length - 1].tap;
+    while (this.route.length && this.route[this.route.length - 1].tap === tap) {
+      const r = this.route.pop();
+      this.dist -= this.graph.edges[r.edgeId].len;
+      this.playerNode = r.from;
+    }
     this.cb.onMove?.();
     return true;
   }
@@ -106,6 +151,7 @@ export class Game {
   reset() {
     if (this.state !== 'playing') return;
     this.route = [];
+    this.pending = [];
     this.dist = 0;
     this.playerNode = this.challenge.start;
     this.anim = null;
@@ -140,16 +186,30 @@ export class Game {
     if (this.state !== 'playing') return { type: 'none' };
     if (this.anim) return { type: 'none' };
 
-    // tapping the previous intersection undoes the last move
+    // tapping the start of the last action's group undoes that whole action
     if (this.route.length) {
-      const prevId = this.route[this.route.length - 1].from;
-      const prev = this.graph.nodes.get(prevId);
-      if (Math.hypot(worldPt[0] - prev.x, worldPt[1] - prev.y) < tolWorld * 1.2) {
+      const lastTap = this.route[this.route.length - 1].tap;
+      let i = this.route.length - 1;
+      while (i > 0 && this.route[i - 1].tap === lastTap) i--;
+      const groupStart = this.graph.nodes.get(this.route[i].from);
+      if (Math.hypot(worldPt[0] - groupStart.x, worldPt[1] - groupStart.y) < tolWorld * 1.2) {
         this.undo();
         return { type: 'undo' };
       }
     }
 
+    // snap to the nearest intersection and glide straight along the street to it
+    const target = this.nearestNode(worldPt, tolWorld);
+    if (target && target !== this.playerNode) {
+      const path = this.buildCorridor(target);
+      if (path) {
+        this.enqueue(path);
+        return { type: 'moved' };
+      }
+    }
+
+    // fallback: a single step onto an incident edge (a deliberate turn), or
+    // feedback if that edge is illegal (one-way / closed)
     const hit = this.probe(worldPt, tolWorld);
     if (!hit) return { type: 'none' };
     if (!hit.legal) {
@@ -161,6 +221,88 @@ export class Game {
     }
     this.move(hit.edge);
     return { type: 'moved' };
+  }
+
+  // Nearest graph intersection to a world point, within tolerance.
+  nearestNode(worldPt, tolWorld) {
+    let best = null;
+    let bestD = tolWorld;
+    for (const n of this.graph.nodes.values()) {
+      const d = Math.hypot(worldPt[0] - n.x, worldPt[1] - n.y);
+      if (d < bestD) {
+        bestD = d;
+        best = n.id;
+      }
+    }
+    return best;
+  }
+
+  // Build a path from the player to `targetId` that stays on one street:
+  // pick the first edge heading toward the target, then keep following the
+  // straightest (and same-named) continuation. Returns null if the target
+  // isn't reachable in a straight corridor (the player must turn there).
+  buildCorridor(targetId) {
+    const start = this.playerNode;
+    const tgt = this.graph.nodes.get(targetId);
+    const sNode = this.graph.nodes.get(start);
+    const first = this.legalNext();
+    if (!first.length) return null;
+
+    const wantBearing = Math.atan2(tgt.y - sNode.y, tgt.x - sNode.x);
+    let pick = null;
+    let pickScore = Infinity;
+    for (const m of first) {
+      if (m.to === targetId) {
+        pick = m; // directly adjacent — just go
+        pickScore = 0;
+        break;
+      }
+      const diff = angleAbs(leaveBearing(m.edge, start), wantBearing);
+      if (diff < pickScore) {
+        pickScore = diff;
+        pick = m;
+      }
+    }
+    if (!pick) return null;
+    if (pick.to !== targetId && pickScore > 1.4) return null; // best road points away
+
+    const path = [pick.edge];
+    let cur = pick.to;
+    let lastEdge = pick.edge;
+    let prevNode = start;
+    const visited = new Set([start, cur]);
+    const goal = this.challenge.goal;
+    if (cur === targetId || cur === goal) return path;
+
+    for (let guard = 0; guard < 80; guard++) {
+      const moves = legalMoves(this.graph, cur, this.level).filter(
+        (x) => x.edge.i !== lastEdge.i && !visited.has(x.to)
+      );
+      if (!moves.length) break;
+      const inB = arriveBearing(lastEdge, prevNode);
+      const named = lastEdge.name ? moves.filter((x) => x.edge.name === lastEdge.name) : [];
+      const pool = named.length ? named : moves;
+      let best = null;
+      let bestTurn = Infinity;
+      for (const x of pool) {
+        const turn = angleAbs(leaveBearing(x.edge, cur), inB);
+        if (turn < bestTurn) {
+          bestTurn = turn;
+          best = x;
+        }
+      }
+      // no same-named continuation and the straightest option is a real turn:
+      // we've hit a junction — stop the corridor here
+      if (!named.length && bestTurn > 0.7) break;
+      path.push(best.edge);
+      visited.add(best.to);
+      prevNode = cur;
+      cur = best.to;
+      lastEdge = best.edge;
+      if (cur === targetId) return path;
+      if (cur === goal) return path; // never drive through the destination
+    }
+    return cur === targetId ? path : null;
   }
 
   // Arrow keys: pick the legal exit whose initial bearing best matches.
@@ -192,7 +334,7 @@ export class Game {
       dist: this.dist,
       par,
       stars,
-      moves: this.route.length,
+      moves: this.turnCount(),
       seconds: Math.round((performance.now() - this.startedAt) / 1000),
       itinerary: this.itinerary(),
     };
@@ -209,6 +351,26 @@ export class Game {
     }
     return legs;
   }
+}
+
+// Bearing of the first segment when an edge is traversed starting at fromId.
+function leaveBearing(edge, fromId) {
+  const p = fromId === edge.a ? edge.pts : [...edge.pts].reverse();
+  return Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]);
+}
+
+// Bearing of the final segment when an edge is traversed starting at fromId.
+function arriveBearing(edge, fromId) {
+  const p = fromId === edge.a ? edge.pts : [...edge.pts].reverse();
+  const n = p.length;
+  return Math.atan2(p[n - 1][1] - p[n - 2][1], p[n - 1][0] - p[n - 2][0]);
+}
+
+// Smallest absolute angle between two bearings, in [0, π].
+function angleAbs(a, b) {
+  let d = Math.abs(a - b) % (2 * Math.PI);
+  if (d > Math.PI) d = 2 * Math.PI - d;
+  return d;
 }
 
 function distToPolyline([px, py], pts) {

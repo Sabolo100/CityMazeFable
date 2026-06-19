@@ -63,7 +63,7 @@ function updateHUD() {
   if (!g) return;
   els.statsYou.textContent = fmtKm(g.dist);
   els.statsPar.textContent = fmtKm(g.challenge.par);
-  els.statsMoves.textContent = g.route.length;
+  els.statsMoves.textContent = g.turnCount();
 }
 
 function updateScalebar() {
